@@ -1513,11 +1513,22 @@ const online = {
       await comPrazo(deleteDoc(velho), 8000);
     }
   },
+  /* quem já jogava antes do perfil leva o recorde pro ranking do seu turno */
+  async copiarRecordes(){
+    for(const periodo of ['sempre', 'semana']){
+      const s = await comPrazo(this.fs.getDoc(this.ref({turno:'todos', periodo})), 8000);
+      if(!s.exists()) continue;
+      const v = s.data();
+      if(!(Number(v.pontos) > 0)) continue;
+      await this.gravar({turno:perfil.turnoTrab, periodo}, {nome:perfil.nome, pontos:v.pontos, turno:v.turno, turnoTrab:perfil.turnoTrab});
+    }
+  },
   async sincronizarPerfil(){
     if(!perfilCompleto() || !(await this.iniciar())) return;
     await this.salvarPerfil();
     const antigo = guarda.get('trocaTurno', null);
     if(antigo){ await this.trocarTurno(antigo); guarda.set('trocaTurno', null); }
+    await this.copiarRecordes().catch(e => console.warn('recordes:', e));
     for(const f of this.listas(perfil.turnoTrab)) await this.renomear(f).catch(() => {});
   }
 };
